@@ -1,0 +1,11 @@
+**/bin/
+**/obj/
+**/.vs/
+**/*.user
+.git/
+.gitignore
+# artefatti certificati: NON includere chiavi private nelle immagini
+certs/
+client.pfx
+client.cer
+# il cert server viene montato a runtime via volume, non copiato nell'immagine

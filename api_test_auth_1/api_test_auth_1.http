@@ -1,0 +1,12 @@
+@api_test_auth_1_HostAddress = http://localhost:5274
+
+### Senza API key -> 401 Unauthorized
+GET {{api_test_auth_1_HostAddress}}/weatherforecast/
+Accept: application/json
+
+### Con API key valida -> 200 OK
+GET {{api_test_auth_1_HostAddress}}/weatherforecast/
+Accept: application/json
+X-Api-Key: dev-super-secret-key-change-me
+
+###

@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="api_test_auth_1/api_test_auth_1.csproj" />
+  <Project Path="api_test_auth_both/api_test_auth_both.csproj" />
+  <Project Path="api_test_auth_certificate/api_test_auth_certificate.csproj" />
+  <Project Path="api_test_auth_client/api_test_auth_client.csproj" />
+</Solution>

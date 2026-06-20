@@ -1,0 +1,15 @@
+@host = http://localhost:5304
+
+### Chiama api_test_auth_1 (API key) senza chiave -> downstream 401
+GET {{host}}/apikey
+Accept: application/json
+
+### Chiama api_test_auth_certificate (mTLS) senza certificato -> handshake rifiutato
+GET {{host}}/certificate
+Accept: application/json
+
+### Chiama api_test_auth_both senza certificato ne' chiave -> handshake rifiutato
+GET {{host}}/both
+Accept: application/json
+
+###

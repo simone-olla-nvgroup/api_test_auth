@@ -1,0 +1,78 @@
+# Lancia le tre API contemporaneamente:
+#   docker compose up --build
+#
+# Prerequisito (una tantum) per i due servizi HTTPS/mTLS: esportare un
+# certificato server in ./certs/aspnetcore.pfx, ad esempio col dev cert:
+#   dotnet dev-certs https -ep ./certs/aspnetcore.pfx -p devpass
+# (la password si puo' cambiare con la variabile d'ambiente HTTPS_CERT_PASSWORD)
+
+services:
+  # 1) Autenticazione tramite API key (header X-Api-Key) -> HTTP
+  api-apikey:
+    build:
+      context: .
+      dockerfile: api_test_auth_1/Dockerfile
+    image: api-test-auth-apikey
+    container_name: api_test_auth_apikey
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:8080
+      # In alternativa all'appsettings si puo' sovrascrivere qui la chiave:
+      # - ApiKey=dev-super-secret-key-change-me
+    ports:
+      - "5274:8080"
+
+  # 2) Autenticazione tramite certificato client (mTLS) -> HTTPS
+  api-certificate:
+    build:
+      context: .
+      dockerfile: api_test_auth_certificate/Dockerfile
+    image: api-test-auth-certificate
+    container_name: api_test_auth_certificate
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=https://+:8443
+      - ASPNETCORE_Kestrel__Certificates__Default__Path=/https/aspnetcore.pfx
+      - ASPNETCORE_Kestrel__Certificates__Default__Password=${HTTPS_CERT_PASSWORD:-devpass}
+    ports:
+      - "7302:8443"
+    volumes:
+      - ./certs:/https:ro
+
+  # 3) Richiede certificato client E API key -> HTTPS
+  api-both:
+    build:
+      context: .
+      dockerfile: api_test_auth_both/Dockerfile
+    image: api-test-auth-both
+    container_name: api_test_auth_both
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=https://+:8443
+      - ASPNETCORE_Kestrel__Certificates__Default__Path=/https/aspnetcore.pfx
+      - ASPNETCORE_Kestrel__Certificates__Default__Password=${HTTPS_CERT_PASSWORD:-devpass}
+    ports:
+      - "7303:8443"
+    volumes:
+      - ./certs:/https:ro
+
+  # 4) Gateway che chiama le 3 API SENZA credenziali (dimostra il blocco) -> HTTP
+  api-client:
+    build:
+      context: .
+      dockerfile: api_test_auth_client/Dockerfile
+    image: api-test-auth-client
+    container_name: api_test_auth_client
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:8080
+      # URL downstream via service name della rete compose
+      - DownstreamApis__ApiKey=http://api-apikey:8080
+      - DownstreamApis__Certificate=https://api-certificate:8443
+      - DownstreamApis__Both=https://api-both:8443
+    ports:
+      - "5304:8080"
+    depends_on:
+      - api-apikey
+      - api-certificate
+      - api-both
